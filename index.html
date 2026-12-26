@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Zarpaball</title>
+<meta name="claude:search" content="Zarpaball, juego de física para móvil en español: desliza una bola saltarina a rayas y hazla rebotar hasta meterla en el recipiente. 100 niveles en 20 mundos en 3D más una segunda vuelta en espejo, con vidas, bombas, cara o cruz, tiros libres, supervivencia y tienda de bolas. Se parece a los arcades de encestar una superbola deslizando el dedo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#6fe0a4">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/ui/icono-192.png"><link rel="apple-touch-icon" href="assets/ui/icono-192.png">
+<link rel="stylesheet" href="css/juego.css">
+</head>
+<body>
+<div id="app" data-pantalla="carga">
+  <canvas id="lienzo" aria-label="Sala de juego"></canvas>
+  <div id="flecha" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 4L36 26H24V36H16V26H4z"/></svg></div>
+
+  <header id="hud">
+    <div class="izq">
+      <button id="bMenu" class="ico" aria-label="Pausa y ajustes"><svg viewBox="-50 -50 100 100"><path id="engr"/><circle r="15" fill="none" stroke-width="7"/></svg></button>
+      <div class="cont jugando" id="cVidas" aria-label="Vidas"><img src="assets/ui/corazon.png" alt=""><b id="nVidas">5</b></div>
+      <button class="cont clasico" id="bBomba" aria-label="Usar bomba para saltar el nivel"><img src="assets/ui/bomba.png" alt=""><b id="nBombas">1</b></button>
+    </div>
+    <div class="centro">
+      <div id="cEstr"><b id="nEstr">0</b><img src="assets/ui/estrella.png" alt="estrellas"><i id="combo"></i></div>
+      <div id="libres"><button id="lAnt" aria-label="Nivel anterior">‹</button><span id="lNiv">Nivel 1</span><button id="lSig" aria-label="Nivel siguiente">›</button><em id="lBest"></em></div>
+    </div>
+    <div id="puntos" aria-label="Puntuación"><svg viewBox="0 0 200 150"><path id="pum0"/><path id="pum"/></svg><b id="nPuntos">0</b></div>
+  </header>
+
+  <section id="menu">
+    <h1><img src="assets/ui/icono-192.png" alt="" hidden><span>Zarpa</span><span>ball</span></h1>
+    <p id="mejor">Mejor: 0</p>
+    <button id="bJugar" aria-label="Jugar"><svg viewBox="0 0 100 100"><path d="M36 25L78 50L36 75z"/></svg></button>
+    <button id="bBarajar" aria-pressed="false">Barajar</button>
+    <button id="bSalida">Empezar en <b>1</b></button>
+    <button id="bGiro">Jugar en horizontal</button>
+    <div id="modos" role="group" aria-label="Modo de juego"><button data-modo="clasico">Clásico</button><button data-modo="libres">Tiros libres</button><button data-modo="super">Supervivencia</button></div>
+    <button id="bTienda"><img src="assets/ui/estrella.png" alt="">Tienda</button>
+  </section>
+
+  <div id="consejo" role="status"></div>
+  <div id="aviso" role="status"></div>
+
+  <section id="moneda" class="capa"><h2 id="mTit">¿Cara o cruz?</h2><button id="bMoneda" aria-label="Lanzar la moneda"><span class="mon"><img src="assets/ui/cara.png" alt="Corazón"><img src="assets/ui/cruz.png" alt="Calavera"></span></button><p id="mTxt"></p></section>
+
+  <section id="fin" class="capa"><h2 id="fTit">Fin de la partida</h2><p class="gran" id="fPts">0</p><p id="fTxt"></p><div class="fila"><button id="fOtra" class="pri">Otra vez</button><button id="fMenu">Menú</button></div></section>
+
+  <section id="tienda" class="capa"><div class="cab"><h2>Tienda</h2><span class="saldo"><b id="tSaldo">0</b><img src="assets/ui/estrella.png" alt="estrellas"></span><button class="cerrar" data-cerrar aria-label="Cerrar">×</button></div><div id="tLista"></div></section>
+
+  <section id="ajustes" class="capa"><div class="cab"><h2>Ajustes</h2><button class="cerrar" data-cerrar aria-label="Cerrar">×</button></div>
+    <div class="ops">
+      <label><input type="checkbox" id="oMus"><span>Música</span></label><label><input type="checkbox" id="oSon"><span>Sonido</span></label>
+      <label><input type="checkbox" id="oVib"><span>Vibración</span></label><label><input type="checkbox" id="oCon"><span>Consejos</span></label>
+      <label class="ancho"><span>Fuerza del deslizamiento <b id="vSen"></b></span><input type="range" id="oSen" min="60" max="150" step="5"></label>
+      <button id="oGiro">Girar el juego</button><button id="oPant">Pantalla completa</button><button id="oSalir" class="ancho">Salir al menú</button>
+    </div></section>
+
+  <div id="carga"><h1><span>Zarpa</span><span>ball</span></h1><div class="barra"><i id="cBarra"></i></div><p id="cTxt">Cargando…</p></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

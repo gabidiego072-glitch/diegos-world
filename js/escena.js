@@ -29,7 +29,7 @@ export class Escena {
       ['luz_pared.jpg', 'luzP', { srgb: false }], ['luz_suelo.jpg', 'luzS', { srgb: false }], ['n_basket.jpg', 'n_basket', { srgb: false }], ['n_golf.jpg', 'n_golf', { srgb: false }], ['n_lava.jpg', 'n_lava', { srgb: false }], ...BOLAS.map(b => [`b_${b.id}.jpg`, 'b_' + b.id, {}])]
       .map(([f, k, o]) => paso(this.textura(f, o)).then(t => { X[k] = t; }));
     const env = paso(this.textura('entorno.png', { srgb: false })).then(t => this.entorno(t.image));
-    const glb = paso(fetch('assets/modelos.glb').then(r => r.arrayBuffer())).then(b => new GLTFLoader().parseAsync(b, '')).then(g => {
+    const glb = paso(fetch('assets/modelos.json').then(r => r.json())).then(j => new GLTFLoader().parseAsync(Uint8Array.from(atob(j.glb), c => c.charCodeAt(0)).buffer, '')).then(g => {
       this.mod = {}; for (const o of [...g.scene.children]) { const ms = []; o.traverse(m => m.isMesh && ms.push({ g: m.geometry, zona: m.material.name })); this.mod[o.name] = ms; } });
     await Promise.all([...cargas, env, glb]); this.sala(); this.crearBola(); this.crearFx();
   }

@@ -1,6 +1,6 @@
 """Modelos del juego en Blender (bpy). Uso: python tools/blender_modelos.py [salida]
 Recipientes torneados desde js/recipientes.js, aros, emblemas en relieve y estrella, con oclusión horneada por Cycles
-en el color de vértice. Exporta assets/modelos.glb"""
+en el color de vértice. Exporta un GLB y lo guarda en base64 en assets/modelos.json (algunos alojamientos no sirven .glb)"""
 import bpy, json, math, re, sys, os, subprocess
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REC = json.loads(subprocess.check_output(['node', '--input-type=module', '-e',
@@ -103,6 +103,8 @@ curva('estrella', [est(.5, .26)], ext=.05, relleno=True)
 for o in objs: o.hide_render = False
 bpy.ops.object.select_all(action='DESELECT')
 for o in objs: o.select_set(True)
-sal = sys.argv[1] if len(sys.argv) > 1 else RAIZ+'/assets/modelos.glb'
+sal = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.environ.get('TMPDIR', '/tmp'), 'modelos.glb')
 bpy.ops.export_scene.gltf(filepath=sal, use_selection=True, export_format='GLB', export_vertex_color='ACTIVE', export_yup=True, export_animations=False)
+import base64
+json.dump({'glb': base64.b64encode(open(sal, 'rb').read()).decode()}, open(RAIZ+'/assets/modelos.json', 'w'))
 print('ok', sal, os.path.getsize(sal), [(o.name, len(o.data.vertices)) for o in objs])

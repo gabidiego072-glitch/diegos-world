@@ -8,9 +8,12 @@ import { ESTRELLAS } from './estrellas.js';
 const $ = id => document.getElementById(id), app = $('app'), espera = ms => new Promise(r => setTimeout(r, ms));
 // ---------- datos guardados ----------
 const CLAVE = 'zarpaball1';
-const D = { estrellas: 0, mejor: 0, tope: 0, bola: 'tigre', bolas: ['tigre'], vidasX: 0, bombasX: 0, suerte: 50, vidasSig: 0, bombasSig: 0, libres: {}, superM: 0, mus: true, son: true, vib: true, con: true, sen: 100, giro: false, modo: 'clasico', barajar: false, salida: 0, partida: null, tira: false };
+const D = { estrellas: 0, mejor: 0, tope: 0, bola: 'tigre', bolas: ['tigre'], vidasX: 0, bombasX: 0, suerte: 50, vidasSig: 0, bombasSig: 0, libres: {}, superM: 0, mus: true, son: true, vib: true, con: true, sen: 100, giro: false, modo: 'clasico', barajar: false, salida: 0, partida: null, tira: false, inf: false, mejorInf: 0 };
 try { Object.assign(D, JSON.parse(localStorage.getItem(CLAVE)) || {}); } catch {}
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(D)); } catch {} };
+// Vidas ilimitadas: solo en clásico y con récord aparte. Una partida que las ha usado cuenta siempre en ese récord.
+const sinFin = () => D.inf && P?.modo === 'clasico', record = () => D.inf ? D.mejorInf : D.mejor;
+const anotar = () => { if (D.inf) P.inf = true; const k = P.inf ? 'mejorInf' : 'mejor'; D[k] = Math.max(D[k], P.puntos); };
 const bolaAct = () => BOLAS.find(b => b.id === D.bola) || BOLAS[0];
 
 // ---------- estado ----------
@@ -24,7 +27,7 @@ function consejo(t) { if (t && D.con) $('consejo').textContent = t; ver('consejo
 const late = id => { const e = $(id); e.classList.remove('late'); void e.offsetWidth; e.classList.add('late'); };
 
 function hud() {
-  $('nVidas').textContent = P ? P.vidas : 0; $('nBombas').textContent = P ? P.bombas : 0; $('bBomba').classList.toggle('vacia', !P?.bombas);
+  $('nVidas').textContent = sinFin() ? '∞' : P ? P.vidas : 0; $('nBombas').textContent = P ? P.bombas : 0; $('bBomba').classList.toggle('vacia', !P?.bombas);
   $('nEstr').textContent = D.estrellas; $('nPuntos').textContent = P ? P.puntos : 0; $('combo').textContent = P && P.combo > 1 ? 'x' + P.combo : '';
   if (P?.modo === 'libres') { $('lNiv').textContent = `Nivel ${P.nivel + 1}`; const b = D.libres[P.nivel] || 0; $('lBest').textContent = `Mejor racha ${b}  ${'★'.repeat((b >= 3) + (b >= 6) + (b >= 10))}${'☆'.repeat(3 - (b >= 3) - (b >= 6) - (b >= 10))}`; }
 }
@@ -33,14 +36,15 @@ function menu() {
   const sup = D.mejor >= 25;
   if (D.modo === 'super' && !sup) D.modo = 'clasico';
   document.querySelectorAll('#modos button').forEach(b => { b.classList.toggle('act', b.dataset.modo === D.modo); b.classList.toggle('cerrado', b.dataset.modo === 'super' && !sup); });
-  E.guia = E.fant = []; $('mejor').textContent = D.modo === 'super' ? `Mejor: ${D.superM}` : D.modo === 'libres' ? `Niveles vistos: ${Math.max(5, Math.min(TOTAL, D.tope + 1))}` : `Mejor: ${D.mejor}`;
+  E.guia = E.fant = []; $('mejor').textContent = D.modo === 'super' ? `Mejor: ${D.superM}` : D.modo === 'libres' ? `Niveles vistos: ${Math.max(5, Math.min(TOTAL, D.tope + 1))}` : D.inf ? `Mejor con ∞: ${D.mejorInf}` : `Mejor: ${D.mejor}`;
+  $('bInf').hidden = D.modo !== 'clasico'; $('bInf').setAttribute('aria-pressed', D.inf);
   $('bBarajar').hidden = D.modo !== 'clasico'; $('bBarajar').setAttribute('aria-pressed', D.barajar);
-  const s = $('bSalida'), pc = D.partida; s.hidden = D.modo !== 'clasico' || (D.mejor < 25 && !pc); D.salida = Math.min(D.salida, Math.floor(D.mejor / 25) * 25);
+  const s = $('bSalida'), pc = D.partida; s.hidden = D.modo !== 'clasico' || (record() < 25 && !pc); D.salida = Math.min(D.salida, Math.floor(record() / 25) * 25);
   s.innerHTML = pc && D.salida === 0 ? `Continuar en <b>${pc.nivel + 1}</b>` : `Empezar en <b>${Math.max(0, D.salida) + 1}</b>`;
   const m = mundoDe(pc?.nivel ?? D.tope); M = new Mundo({ b: [0], j: ['tarro', 30], o: [] }, bolaAct()); E.ponerBola(bolaAct()); E.montar(M.nivel, m, false, false); hud();
 }
 // Punto de salida: 0 (o continuar) → checkpoints 25, 50… → -1 = nivel 1 aunque haya partida guardada
-function rotarSalida() { const pc = D.partida, op = [0, ...(pc ? [-1] : [])]; for (let n = 25; n <= D.mejor && n < TOTAL; n += 25) op.push(n); D.salida = op[(op.indexOf(D.salida) + 1) % op.length]; guardar(); menu(); }
+function rotarSalida() { const pc = D.partida, op = [0, ...(pc ? [-1] : [])]; for (let n = 25; n <= record() && n < TOTAL; n += 25) op.push(n); D.salida = op[(op.indexOf(D.salida) + 1) % op.length]; guardar(); menu(); }
 
 function jugar() {
   audio.iniciar(); audio.boton(); app.dataset.modo = D.modo;
@@ -75,7 +79,7 @@ async function gol() {
   const [px, py] = centroDe('cEstr'), [tx, ty] = E.aMundo(px, py), n = Math.min(12, 3 + P.combo * 2); E.estrellas(x, y, n, tx * .93, ty); P.restoE = { n, gan };
   if (cog === 3) aviso('¡Las 3 estrellas!'); else if (P.combo > 1) aviso(['', '', '¡Doble!', '¡Triple!', '¡Imparable!', '¡Bestial!'][Math.min(5, P.combo)] + ` x${P.combo}`);
   D.estrellas += gan; $('combo').textContent = P.combo > 1 ? 'x' + P.combo : ''; $('nPuntos').textContent = P.puntos;
-  if (P.modo === 'clasico') { P.nivel++; D.mejor = Math.max(D.mejor, P.puntos); if (P.nivel < TOTAL) D.partida = { ...P, premio: undefined }; if (P.nivel === 25 && D.superM === 0) setTimeout(() => aviso('¡Supervivencia abierta!'), 1500); } else { P.nivel = azar(); D.superM = Math.max(D.superM, P.puntos); }
+  if (P.modo === 'clasico') { P.nivel++; anotar(); if (P.nivel < TOTAL) D.partida = { ...P, premio: undefined }; if (P.nivel === 25 && D.superM === 0) setTimeout(() => aviso('¡Supervivencia abierta!'), 1500); } else { P.nivel = azar(); D.superM = Math.max(D.superM, P.puntos); }
   guardar(); await espera(1050); if (P !== mio) return; hud();
   if (P.modo === 'clasico' && P.nivel >= TOTAL) return final(true);
   if (P.modo === 'clasico' && P.combo > 0 && P.combo % 5 === 0 && P.primer) return rondaPremio();
@@ -92,6 +96,7 @@ async function fallo() {
   if (P.premio) { fase = 'pausa'; return void sigPremio(); }
   if (P.modo === 'libres') { P.puntos = 0; hud(); return reponer(); }
   P.primer = false; P.combo = 0; P.fallosNivel++; hud();
+  if (sinFin()) { P.inf = true; D.partida = { ...P }; guardar(); return reponer(); }
   if (P.vidas > 0) { P.vidas--; late('cVidas'); hud(); if (P.modo === 'clasico') { D.partida = { ...P }; guardar(); } if (P.modo === 'super' && P.vidas === 0) return final(false); reponer(); if (P.fallosNivel === 4 && P.bombas) consejo('¿Atascado? Toca la bomba para saltar el nivel'); return; }
   fase = 'moneda'; tirada = false; $('mTit').textContent = '¿Cara o cruz?'; $('mTxt').textContent = `Sin vidas. Si sale el corazón, sigues. Suerte: ${D.suerte} %. Toca la moneda`; document.querySelector('.mon').style.transform = ''; abrir('moneda');
 }
@@ -105,11 +110,11 @@ async function lanzarMoneda() {
 }
 function final(victoria) {
   fase = 'fin'; if (P.modo === 'clasico') D.partida = null; D.salida = Math.max(0, D.salida); guardar(); if (victoria) audio.premio(); else if (P.modo === 'super') audio.fin();
-  const ch = Math.floor(D.mejor / 25) * 25; $('fTit').textContent = victoria ? '¡Te has pasado los 200!' : 'Fin de la partida'; $('fPts').textContent = P.puntos; $('fTxt').textContent = P.modo === 'super' ? `Mejor en supervivencia: ${D.superM}` : `Mejor: ${D.mejor}${ch ? `. Puedes empezar en el nivel ${Math.min(ch, TOTAL - 25) + 1}` : '. Llega al 25 para guardar un punto de salida'}`; abrir('fin');
+  const mj = P.inf ? D.mejorInf : D.mejor, ch = Math.floor(mj / 25) * 25; $('fTit').textContent = victoria ? '¡Te has pasado los 200!' : 'Fin de la partida'; $('fPts').textContent = P.puntos; $('fTxt').textContent = P.modo === 'super' ? `Mejor en supervivencia: ${D.superM}` : `${P.inf ? 'Mejor con ∞' : 'Mejor'}: ${mj}${ch ? `. Puedes empezar en el nivel ${Math.min(ch, TOTAL - 25) + 1}` : '. Llega al 25 para guardar un punto de salida'}`; abrir('fin');
 }
 function bomba() {
   if (!P || P.modo !== 'clasico' || P.premio || !P.bombas || (fase !== 'espera' && fase !== 'vuelo') || capa) return;
-  P.bombas--; P.puntos++; P.nivel++; P.combo = 0; D.mejor = Math.max(D.mejor, P.puntos); fase = 'pausa'; audio.bomba(); vibra([80, 30, 60]); E.explosion(); E.nivel.visible = false; consejo(null); hud(); const mio = P;
+  P.bombas--; P.puntos++; P.nivel++; P.combo = 0; anotar(); fase = 'pausa'; audio.bomba(); vibra([80, 30, 60]); E.explosion(); E.nivel.visible = false; consejo(null); hud(); const mio = P;
   setTimeout(() => { E.nivel.visible = true; if (P === mio) P.nivel >= TOTAL ? final(true) : cargarNivel(); }, 650);
 }
 
@@ -156,6 +161,7 @@ addEventListener('touchmove', e => { if (!e.target.closest?.('#tLista,.ops')) e.
 const clic = (id, f) => $(id).addEventListener('click', e => { audio.iniciar(); f(e); });
 const centroDe = id => { let x = 0, y = 0, e = $(id); const r = e.getBoundingClientRect(); return app.classList.contains('girado') ? [r.top + r.height / 2, innerWidth - r.left - r.width / 2] : [r.left + r.width / 2, r.top + r.height / 2]; };
 clic('bJugar', jugar); clic('bBomba', bomba); clic('bMoneda', lanzarMoneda); clic('bSalida', () => { audio.boton(); rotarSalida(); });
+clic('bInf', () => { D.inf = !D.inf; audio.boton(); guardar(); menu(); });
 clic('bBarajar', () => { D.barajar = !D.barajar; D.partida = null; audio.boton(); guardar(); menu(); });
 document.querySelectorAll('#modos button').forEach(b => b.addEventListener('click', () => { audio.iniciar(); audio.boton(); if (b.classList.contains('cerrado')) return aviso('Llega al nivel 25'); D.modo = b.dataset.modo; guardar(); menu(); }));
 clic('lAnt', () => mover(-1)); clic('lSig', () => mover(1));

@@ -39,8 +39,8 @@ h1{margin:0;font-size:clamp(38px,13cqh,64px);line-height:.95;letter-spacing:.5px
 #menu h1{position:absolute;left:50%;top:calc(var(--st) + 14cqh);transform:translateX(-50%);white-space:nowrap}
 #mejor{position:absolute;right:calc(20px + var(--sr));top:calc(18px + var(--st));margin:0;font-size:24px;color:#fff;-webkit-text-stroke:5px var(--tinta);paint-order:stroke fill}
 #bJugar{position:absolute;left:50%;top:50%;width:104px;height:104px;margin:-46px 0 0 -52px;border-radius:50%;background:var(--ver);border:7px solid #fff!important;box-shadow:0 7px 0 #0b5c38,0 14px 22px #0004}#bJugar svg{width:100%;fill:#fff;display:block}
-#bBarajar,#bSalida{position:absolute;top:50%;height:46px;padding:0 18px;border-radius:14px;background:var(--papel);font-size:19px;box-shadow:0 4px 0 #0003;white-space:nowrap}
-#bBarajar{left:calc(50% + 78px);margin-top:-17px}#bBarajar[aria-pressed=true]{background:var(--ama)}#bBarajar[aria-pressed=true]::after{content:" ✓"}
+#bBarajar,#bSalida,#bInf{position:absolute;top:50%;height:46px;padding:0 18px;border-radius:14px;background:var(--papel);font-size:19px;box-shadow:0 4px 0 #0003;white-space:nowrap}
+#bBarajar{left:calc(50% + 78px);margin-top:-17px}#bInf{left:calc(50% + 78px);margin-top:39px}:is(#bBarajar,#bInf)[aria-pressed=true]{background:var(--ama)}:is(#bBarajar,#bInf)[aria-pressed=true]::after{content:" ✓"}
 #bSalida{right:calc(50% + 78px);margin-top:-17px}#bSalida b{color:var(--roj);font-size:22px}
 #modos{position:absolute;left:calc(16px + var(--sl));bottom:calc(16px + var(--sb));display:flex;gap:6px;pointer-events:auto;background:#0003;padding:5px;border-radius:18px}#modos button{height:44px;padding:0 14px;border-radius:13px;font-size:17px;color:#fff}#modos .act{background:#fff;color:var(--tinta)}#modos .cerrado{opacity:.6}
 #bTienda{position:absolute;right:calc(16px + var(--sr));bottom:calc(16px + var(--sb));display:flex;align-items:center;gap:6px;height:54px;padding:0 18px 0 12px;font-size:22px;border-radius:16px;background:var(--ama);box-shadow:0 5px 0 #b98700}#bTienda img{width:36px;filter:brightness(1.3) saturate(1.4)}
@@ -70,7 +70,7 @@ h1{margin:0;font-size:clamp(38px,13cqh,64px);line-height:.95;letter-spacing:.5px
 
 @container (max-aspect-ratio:1/1){
   #bGiro{display:block}
-  #bBarajar,#bSalida{left:50%;right:auto;translate:-50% 0}#bBarajar{margin-top:80px}#bSalida{margin-top:136px}
+  #bBarajar,#bSalida,#bInf{left:50%;right:auto;translate:-50% 0}#bInf{margin-top:192px}#bBarajar{margin-top:80px}#bSalida{margin-top:136px}
   #menu h1{top:calc(var(--st) + 17cqh);font-size:58px}#modos{left:50%;translate:-50% 0;bottom:calc(88px + var(--sb))}#modos button{padding:0 11px;font-size:16px;white-space:nowrap}#bTienda{right:50%;translate:50% 0}
   .centro{top:calc(88px + var(--st))}#consejo{top:20cqh}
 }

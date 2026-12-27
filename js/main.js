@@ -1,13 +1,14 @@
-import { Mundo, DT } from './fisica.js';
+import { Mundo, DT, VMAX } from './fisica.js';
 import { nivel, NIVELES, PREMIO, TOTAL } from './niveles.js';
 import { MUNDOS, BOLAS } from './mundos.js';
 import { Escena } from './escena.js';
 import { audio } from './audio.js';
+import { ESTRELLAS } from './estrellas.js';
 
 const $ = id => document.getElementById(id), app = $('app'), espera = ms => new Promise(r => setTimeout(r, ms));
 // ---------- datos guardados ----------
 const CLAVE = 'zarpaball1';
-const D = { estrellas: 0, mejor: 0, tope: 0, bola: 'tigre', bolas: ['tigre'], vidasX: 0, bombasX: 0, suerte: 50, vidasSig: 0, bombasSig: 0, libres: {}, superM: 0, mus: true, son: true, vib: true, con: true, sen: 100, giro: false, modo: 'clasico', barajar: false, salida: 0, partida: null };
+const D = { estrellas: 0, mejor: 0, tope: 0, bola: 'tigre', bolas: ['tigre'], vidasX: 0, bombasX: 0, suerte: 50, vidasSig: 0, bombasSig: 0, libres: {}, superM: 0, mus: true, son: true, vib: true, con: true, sen: 100, giro: false, modo: 'clasico', barajar: false, salida: 0, partida: null, tira: false };
 try { Object.assign(D, JSON.parse(localStorage.getItem(CLAVE)) || {}); } catch {}
 const guardar = () => { try { localStorage.setItem(CLAVE, JSON.stringify(D)); } catch {} };
 const bolaAct = () => BOLAS.find(b => b.id === D.bola) || BOLAS[0];
@@ -32,11 +33,11 @@ function menu() {
   const sup = D.mejor >= 25;
   if (D.modo === 'super' && !sup) D.modo = 'clasico';
   document.querySelectorAll('#modos button').forEach(b => { b.classList.toggle('act', b.dataset.modo === D.modo); b.classList.toggle('cerrado', b.dataset.modo === 'super' && !sup); });
-  $('mejor').textContent = D.modo === 'super' ? `Mejor: ${D.superM}` : D.modo === 'libres' ? `Niveles vistos: ${Math.max(5, Math.min(TOTAL, D.tope + 1))}` : `Mejor: ${D.mejor}`;
+  E.guia = E.fant = []; $('mejor').textContent = D.modo === 'super' ? `Mejor: ${D.superM}` : D.modo === 'libres' ? `Niveles vistos: ${Math.max(5, Math.min(TOTAL, D.tope + 1))}` : `Mejor: ${D.mejor}`;
   $('bBarajar').hidden = D.modo !== 'clasico'; $('bBarajar').setAttribute('aria-pressed', D.barajar);
   const s = $('bSalida'), pc = D.partida; s.hidden = D.modo !== 'clasico' || (D.mejor < 25 && !pc); D.salida = Math.min(D.salida, Math.floor(D.mejor / 25) * 25);
   s.innerHTML = pc && D.salida === 0 ? `Continuar en <b>${pc.nivel + 1}</b>` : `Empezar en <b>${Math.max(0, D.salida) + 1}</b>`;
-  const m = Math.floor(((pc?.nivel ?? D.tope) % 100) / 5); M = new Mundo({ b: [0], j: ['tarro', 30], o: [] }, bolaAct()); E.ponerBola(bolaAct()); E.montar(M.nivel, m, false, false); E.jarra.visible = false; hud();
+  const m = mundoDe(pc?.nivel ?? D.tope); M = new Mundo({ b: [0], j: ['tarro', 30], o: [] }, bolaAct()); E.ponerBola(bolaAct()); E.montar(M.nivel, m, false, false); hud();
 }
 // Punto de salida: 0 (o continuar) → checkpoints 25, 50… → -1 = nivel 1 aunque haya partida guardada
 function rotarSalida() { const pc = D.partida, op = [0, ...(pc ? [-1] : [])]; for (let n = 25; n <= D.mejor && n < TOTAL; n += 25) op.push(n); D.salida = op[(op.indexOf(D.salida) + 1) % op.length]; guardar(); menu(); }
@@ -52,25 +53,27 @@ function jugar() {
 const azar = () => Math.random() * Math.max(25, Math.min(TOTAL, D.tope + 1)) | 0;
 function baraja(n) { const o = [...Array(TOTAL).keys()].slice(n); for (let i = o.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [o[i], o[j]] = [o[j], o[i]]; } return [...Array(n).keys(), ...o]; }
 
+const mundoDe = n => (Math.floor((n % 100) / 5) + (n >= 100 ? 7 : 0)) % 20;
 function cargarNivel(entrada = true) {
-  const n = nivelActual = P.orden ? P.orden[P.nivel] : P.nivel, esp = n >= 100, mi = (Math.floor((n % 100) / 5) + (esp ? 7 : 0)) % 20;
-  M = new Mundo(nivel(n), bolaAct()); E.ponerBola(bolaAct()); E.montar(M.nivel, mi, esp, entrada); P.primer = true; P.fallosNivel = 0; fase = 'espera'; gesto = null;
+  const n = nivelActual = P.orden ? P.orden[P.nivel] : P.nivel, esp = n >= 100, mi = mundoDe(n), es = ESTRELLAS[n % 100].map(([x, y]) => [esp ? -x : x, y]);
+  M = new Mundo(nivel(n), bolaAct(), es); E.ponerBola(bolaAct()); E.montar(M.nivel, mi, esp, entrada, es); E.fant = []; E.guia = []; P.primer = true; P.fallosNivel = 0; fase = 'espera'; gesto = null;
   if (P.modo === 'clasico') { D.partida = { ...P }; D.tope = Math.max(D.tope, P.nivel); guardar(); }
   hud();
-  consejo(P.modo !== 'clasico' ? null : P.nivel === 0 && !P.orden ? 'Toca la bola y lánzala deslizando el dedo por encima de las cajas' : P.nivel === 1 && !P.orden ? 'Cuanto más rápido deslices, más fuerte sale. ¿Mal tiro? Toca la pantalla para repetir' : null);
+  consejo(P.modo !== 'clasico' ? null : P.nivel === 0 && !P.orden ? D.tira ? 'Arrastra hacia atrás, apunta y suelta' : 'Desliza el dedo desde la bola hacia donde quieras lanzarla' : P.nivel === 1 && !P.orden ? 'Más rápido = más fuerte. Los puntos blancos son tu último tiro. ¿Mal tiro? Toca para repetir' : n < 100 && n % 5 === 0 ? MUNDOS[mi].pista : null);
   if (P.modo === 'clasico' && !P.orden && P.nivel % 5 === 0 && P.nivel > 0) aviso(MUNDOS[mi].nombre);
 }
-function rondaPremio() { P.premio = { tiros: 5, goles: 0 }; M = new Mundo(PREMIO, bolaAct()); E.montar(PREMIO, 19, false, true); fase = 'espera'; aviso('¡Ronda de premio!'); consejo('5 tiros: cada enceste es una vida. Con 5 de 5, además, una bomba'); audio.premio(); }
+function rondaPremio() { P.premio = { tiros: 5, goles: 0 }; M = new Mundo(PREMIO, bolaAct()); E.montar(PREMIO, 4, false, true); fase = 'espera'; aviso('¡Ronda de premio!'); consejo('5 tiros: cada enceste es una vida. Con 5 de 5, además, una bomba'); audio.premio(); }
 
-function reponer() { M.reiniciar(); fase = 'espera'; gesto = null; }
+let traza = [], nTraza = 0;
+function reponer() { E.fant = traza; M.reiniciar(); fase = 'espera'; gesto = null; }
 async function gol() {
   fase = 'gol'; consejo(null); vibra([20, 40, 30]); const J = M.objs[M.objs.length - 1].p, x = J.x, y = J.y + M.alto, mio = P;
   E.confeti(x, y);
   if (P.premio) { P.premio.goles++; P.vidas++; audio.gol(P.premio.goles); aviso('+1 vida'); late('cVidas'); hud(); await espera(750); if (P === mio) sigPremio(); return; }
   if (P.modo === 'libres') { P.puntos++; D.libres[P.nivel] = Math.max(D.libres[P.nivel] || 0, P.puntos); audio.gol(Math.min(8, P.puntos)); late('puntos'); D.estrellas++; guardar(); hud(); await espera(700); if (P === mio && fase === 'gol') reponer(); return; }
-  P.combo = P.primer ? P.combo + 1 : 1; P.puntos++; const gan = 5 * Math.min(P.combo, 10); P.porLlegar = gan; audio.gol(P.combo); late('puntos');
+  P.combo = P.primer ? P.combo + 1 : 1; P.puntos++; const cog = M.estr.filter(e => e.ok).length, gan = 5 * Math.min(P.combo, 10) + cog * 3 + (cog === 3 ? 6 : 0); P.porLlegar = gan; audio.gol(P.combo); late('puntos');
   const [px, py] = centroDe('cEstr'), [tx, ty] = E.aMundo(px, py), n = Math.min(12, 3 + P.combo * 2); E.estrellas(x, y, n, tx * .93, ty); P.restoE = { n, gan };
-  if (P.combo > 1) aviso(['', '', '¡Doble!', '¡Triple!', '¡Imparable!', '¡Bestial!'][Math.min(5, P.combo)] + ` x${P.combo}`);
+  if (cog === 3) aviso('¡Las 3 estrellas!'); else if (P.combo > 1) aviso(['', '', '¡Doble!', '¡Triple!', '¡Imparable!', '¡Bestial!'][Math.min(5, P.combo)] + ` x${P.combo}`);
   D.estrellas += gan; $('combo').textContent = P.combo > 1 ? 'x' + P.combo : ''; $('nPuntos').textContent = P.puntos;
   if (P.modo === 'clasico') { P.nivel++; D.mejor = Math.max(D.mejor, P.puntos); if (P.nivel < TOTAL) D.partida = { ...P, premio: undefined }; if (P.nivel === 25 && D.superM === 0) setTimeout(() => aviso('¡Supervivencia abierta!'), 1500); } else { P.nivel = azar(); D.superM = Math.max(D.superM, P.puntos); }
   guardar(); await espera(1050); if (P !== mio) return; hud();
@@ -83,8 +86,9 @@ async function sigPremio() {
   if (p.goles === 5) { P.bombas++; late('bBomba'); aviso('¡Pleno! +1 bomba'); audio.premio(); } else aviso(p.goles ? `+${p.goles} ${p.goles > 1 ? 'vidas' : 'vida'}` : 'Otra vez será');
   P.premio = null; consejo(null); hud(); fase = 'pausa'; await espera(1100); if (P === mio) cargarNivel();
 }
-function fallo() {
+async function fallo() {
   if (fase !== 'vuelo') return; audio.fallo(); vibra(35);
+  if (M.quemada) { const mio = P, mundo = M; fase = 'pausa'; await espera(480); if (P !== mio || M !== mundo || fase !== 'pausa') return; }
   if (P.premio) { fase = 'pausa'; return void sigPremio(); }
   if (P.modo === 'libres') { P.puntos = 0; hud(); return reponer(); }
   P.primer = false; P.combo = 0; P.fallosNivel++; hud();
@@ -111,29 +115,37 @@ function bomba() {
 
 // ---------- gesto de lanzamiento ----------
 const local = e => app.classList.contains('girado') ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY];
-const KV = .0095; // px/s del dedo → unidades/s de la bola
+// Curva suave: 1000 px/s → 11, 2000 → 17,6, 3000 → 21,4. Así un tirón fuerte no sale siempre al máximo.
+const fuerza = px => VMAX * (1 - Math.exp(-px * D.sen / 100 / 1900));
 function lanzar(tFin) { // tiempos del propio toque, no de cuándo lo procesa el navegador
-  const t = gesto.pts, f = t[t.length - 1]; let i = t.length - 1; while (i > 0 && f.t - t[i - 1].t < 75) i--; const a = t[i], dt = Math.max(.012, (f.t - a.t) / 1000);
-  const k = KV * D.sen / 100, vx = (f.x - a.x) / dt * k, vy = -(f.y - a.y) / dt * k, v = Math.hypot(vx, vy), quieto = tFin - f.t > 90; gesto = null;
-  if (v < 2.6 || quieto) return; tirar(vx, vy);
+  const t = gesto.pts, f = t[t.length - 1]; let i = t.length - 1; while (i > 0 && f.t - t[i - 1].t < 140) i--; const quieto = tFin - f.t > 110; gesto = null;
+  // Fuerza: el tramo más rápido del final. Dirección: el recorrido entero de ese final, no el último temblor del dedo.
+  let px = 0; for (let k = i, j = i; j < t.length; j++) { while (t[j].t - t[k].t > 60) k++; const dt = Math.max(.016, (t[j].t - t[k].t) / 1000); if (j > k) px = Math.max(px, Math.hypot(t[j].x - t[k].x, t[j].y - t[k].y) / dt); }
+  const dx = f.x - t[i].x, dy = t[i].y - f.y, L = Math.hypot(dx, dy); if (quieto || L < 14) return; const v = fuerza(px); if (v < 2.6) return; tirar(dx / L * v, dy / L * v);
 }
-function tirar(vx, vy) { M.lanzar(vx, vy); fase = 'vuelo'; const v = Math.hypot(M.b.vx, M.b.vy); audio.lanzar(v); vibra(8); if (P.nivel > 1 || P.premio) consejo(null); }
+const TIRA = 170; // px de arrastre para la fuerza máxima del tirachinas
+function apuntar(p) { const dx = gesto.x0 - p.x, dy = p.y - gesto.y0, L = Math.hypot(dx, dy); if (L < 16) return null; const v = 4 + 23 * Math.min(1, (L - 16) / TIRA); return [dx / L * v, dy / L * v]; }
+function mira(v) { // simula el arranque del tiro para dibujar la guía
+  if (!v) { E.guia = []; return; } const m = new Mundo(M.nivel, M.bola); m.t = M.t; m.b = { ...M.b }; m.pegada = M.pegada; const g = []; m.lanzar(...v); for (let i = 1; i <= 110 && !m.estado(); i++) { m.paso(); if (i % 9 === 0) g.push([m.b.x, m.b.y]); } E.guia = g; }
+function tirar(vx, vy) { E.guia = []; E.fant = []; traza = []; nTraza = 0; M.lanzar(vx, vy); fase = 'vuelo'; const v = Math.hypot(M.b.vx, M.b.vy); audio.lanzar(v); vibra(8); if (P.nivel > 1 || P.premio) consejo(null); }
 const lienzo = $('lienzo');
 const cerca = (x, y, r) => { const [bx, by] = E.aPantalla(M.b.x, M.b.y); return Math.hypot(x - bx, y - by) < r; };
 lienzo.addEventListener('pointerdown', e => {
   e.preventDefault(); audio.iniciar(); if (pantalla !== 'juego' || capa || gesto) return; const [x, y] = local(e); try { lienzo.setPointerCapture(e.pointerId); } catch {}
-  gesto = { id: e.pointerId, x0: x, y0: y, t0: e.timeStamp, fase, tv: M.tv, cogida: fase === 'espera' && cerca(x, y, Math.max(46, E.radio * 1.7 * E.h / E.vis)), pts: [{ x, y, t: e.timeStamp }] };
+  gesto = { id: e.pointerId, x0: x, y0: y, t0: e.timeStamp, fase, tv: M.tv, cogida: fase === 'espera' && cerca(x, y, Math.max(64, E.radio * 2.4 * E.h / E.vis)), pts: [{ x, y, t: e.timeStamp }] };
 });
 lienzo.addEventListener('pointermove', e => {
   if (!gesto || gesto.id !== e.pointerId) return; const evs = e.getCoalescedEvents?.() || [];
   for (const q of evs.length ? evs : [e]) { const [x, y] = local(q); gesto.pts.push({ x, y, t: q.timeStamp }); }
   if (gesto.pts.length > 60) gesto.pts.splice(0, 20);
   if (gesto.fase !== 'espera' || fase !== 'espera') return; const p = gesto.pts[gesto.pts.length - 1];
+  if (D.tira) { mira(apuntar(p)); return; }
   if (!gesto.cogida) { if (cerca(p.x, p.y, Math.max(30, E.radio * 1.2 * E.h / E.vis))) { gesto.cogida = true; gesto.x0 = p.x; gesto.y0 = p.y; } return; }
-  if (Math.hypot(p.x - gesto.x0, p.y - gesto.y0) > 150) lanzar(p.t); // el dedo ya soltó la bola
+  if (Math.hypot(p.x - gesto.x0, p.y - gesto.y0) > 230) lanzar(p.t); // el dedo ya soltó la bola
 }, { passive: true });
 const soltar = e => {
   if (!gesto || gesto.id !== e.pointerId) return; const g = gesto, [x, y] = local(e);
+  if (D.tira && g.fase === 'espera' && fase === 'espera') { const v = e.type === 'pointerup' && apuntar({ x, y }); gesto = null; E.guia = []; if (v) tirar(...v); return; }
   if (g.cogida && fase === 'espera' && e.type === 'pointerup') { lanzar(e.timeStamp); gesto = null; return; }
   gesto = null; if (g.fase === 'vuelo' && fase === 'vuelo' && g.tv > .3 && Math.hypot(x - g.x0, y - g.y0) < 22) fallo();
 };
@@ -151,8 +163,8 @@ function mover(d) { if (fase === 'gol') return; const n = Math.max(5, Math.min(T
 clic('fMenu', () => { audio.boton(); menu(); }); clic('fOtra', () => { abrir(null); jugar(); });
 clic('bMenu', () => { audio.boton(); $('oSalir').hidden = pantalla !== 'juego'; pintarAjustes(); abrir('ajustes'); }); clic('oSalir', () => { audio.boton(); menu(); });
 document.querySelectorAll('[data-cerrar]').forEach(b => b.addEventListener('click', () => { audio.boton(); abrir(null); if (pantalla === 'menu') menu(); }));
-function pintarAjustes() { $('oMus').checked = D.mus; $('oSon').checked = D.son; $('oVib').checked = D.vib; $('oCon').checked = D.con; $('oSen').value = D.sen; $('vSen').textContent = D.sen + ' %'; $('oGiro').textContent = D.giro ? 'Quitar el giro' : 'Girar el juego'; $('oGiro').hidden = innerWidth > innerHeight; }
-for (const [id, k] of [['oMus', 'mus'], ['oSon', 'son'], ['oVib', 'vib'], ['oCon', 'con']]) $(id).addEventListener('change', e => { D[k] = e.target.checked; audio.musica = D.mus; audio.sonido = D.son; audio.volumen(); if (!D.con) consejo(null); guardar(); });
+function pintarAjustes() { $('oMus').checked = D.mus; $('oSon').checked = D.son; $('oVib').checked = D.vib; $('oCon').checked = D.con; $('oTira').checked = D.tira; $('oSen').value = D.sen; $('vSen').textContent = D.sen + ' %'; $('oGiro').textContent = D.giro ? 'Quitar el giro' : 'Girar el juego'; $('oGiro').hidden = innerWidth > innerHeight; }
+for (const [id, k] of [['oMus', 'mus'], ['oSon', 'son'], ['oVib', 'vib'], ['oCon', 'con'], ['oTira', 'tira']]) $(id).addEventListener('change', e => { D[k] = e.target.checked; audio.musica = D.mus; audio.sonido = D.son; audio.volumen(); if (!D.con) consejo(null); guardar(); });
 $('oSen').addEventListener('input', e => { D.sen = +e.target.value; $('vSen').textContent = D.sen + ' %'; guardar(); });
 const girar = () => { audio.boton(); D.giro = !D.giro; guardar(); medir(); pintarAjustes(); }; clic('oGiro', girar); clic('bGiro', girar);
 clic('oPant', async () => { try { if (document.fullscreenElement) await document.exitFullscreen(); else { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); screen.orientation?.lock?.('landscape').catch(() => {}); } } catch { aviso('No disponible aquí'); } });
@@ -187,7 +199,7 @@ function simular(dt) {
   while (acum >= DT) {
     acum -= DT; M.paso();
     if (M.golpes.length) { for (const g of M.golpes) { E.golpe(g); const n = performance.now(); if (n - ultimoGolpe > 28) { audio.golpe(g.v, g.mat); ultimoGolpe = n; if (g.v > 9) vibra(6); } } M.golpes.length = 0; }
-    if (fase === 'vuelo') { const e = M.estado(); if (e === 'gol') gol(); else if (e === 'fallo') fallo(); }
+    if (fase === 'vuelo') { const e = M.estado(); if (e === 'gol') gol(); else if (e === 'fallo') fallo(); else if (e === 'pegada') { fase = 'espera'; gesto = null; traza = []; } else if (nTraza++ % 14 === 0 && traza.length < 60 && !M.canon) traza.push([M.b.x, M.b.y]); }
   }
 }
 function cuadro(t) {
@@ -203,7 +215,7 @@ function cuadro(t) {
 }
 (async () => {
   audio.musica = D.mus; audio.sonido = D.son;
-  try { E = new Escena(lienzo); await E.cargar(k => { $('cBarra').style.width = k * 100 + '%'; }); }
+  try { E = new Escena(lienzo); await E.cargar(k => { $('cBarra').style.width = k * 100 + '%'; }, mundoDe(D.partida?.nivel ?? D.tope)); }
   catch (e) { console.error(e); $('cTxt').textContent = 'No se pudo cargar el juego. Revisa la conexión y vuelve a abrirlo.'; return; }
   medir(); menu(); requestAnimationFrame(cuadro); $('carga').classList.add('fuera');
   window.__zarpa = { D, get M() { return M; }, get P() { return P; }, get fase() { return fase; }, E, jugar, tirar, cargarNivel, menu, rondaPremio, hud }; // para las pruebas automáticas

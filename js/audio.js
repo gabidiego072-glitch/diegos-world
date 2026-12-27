@@ -29,6 +29,22 @@ export const audio = {
     g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.0001, n + d); s.connect(f).connect(g).connect(sfx); s.start(n, Math.random() * .3); s.stop(n + d);
   },
   golpe(v, mat) {
+    const T = (...a) => this.tono(...a), S = (...a) => this.soplo(...a);
+    switch (mat) {
+      case 'muelle': return T(170, .3, .4, 'sine', 620), T(340, .22, .12, 'triangle', 1100);
+      case 'bumper': return T(880, .16, .22, 'square', 1240), T(220, .14, .35, 'sine', 420);
+      case 'romper': return S(.28, .8, 1900, .5, 0, 500), T(150, .16, .4, 'sine', 60), S(.12, .4, 4200, 1, .06);
+      case 'pegar': return T(260, .22, .35, 'sine', 90), S(.14, .3, 500, 2, 0, 160);
+      case 'portal': return T(300, .28, .22, 'sine', 1500), S(.25, .2, 700, 2, 0, 3000);
+      case 'portal2': return T(1500, .28, .18, 'sine', 400);
+      case 'carga': return T(130, .6, .25, 'sawtooth', 420);
+      case 'disparo': return S(.35, 1, 600, .4, 0, 80), T(120, .3, .8, 'sine', 35);
+      case 'boton': return T(720, .1, .25, 'square', 720), T(1080, .22, .22, 'square', 1080, .09), S(.5, .15, 240, 1, .1);
+      case 'estrella': return T(1320, .12, .2, 'triangle'), T(1980, .25, .16, 'triangle', 1980, .07);
+      case 'agua': return S(.35, .5, 900, .7, 0, 260), T(420, .2, .12, 'sine', 160);
+      case 'lava': return S(.6, .6, 2600, .4, 0, 300), T(110, .4, .4, 'sine', 40);
+      case 'laser': return T(1400, .35, .2, 'sawtooth', 90), S(.3, .4, 3000, 1);
+    }
     const k = Math.min(1, v / 20), a = .08 + k * .42, p = 1 + k * .25 + Math.random() * .06;
     this.tono(190 * p, .16, a, 'sine', 85); this.soplo(.03, a * .5, 1400, .8);
     if (mat === 'cristal') { this.tono(1750 * p, .22, a * .16, 'sine', 1700); this.tono(2630 * p, .16, a * .08); }
